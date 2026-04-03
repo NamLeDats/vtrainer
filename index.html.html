@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vokabeltrainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F4EF;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.1);
+    --border-strong: rgba(0,0,0,0.2);
+    --text: #1A1A18;
+    --text-2: #6B6B65;
+    --text-3: #9E9E96;
+    --accent: #2D5A3D;
+    --accent-light: #EAF2EC;
+    --accent-text: #1D3D29;
+    --danger: #8B2E2E;
+    --danger-light: #F5EAEA;
+    --amber: #7A5C1E;
+    --amber-light: #F5F0E8;
+    --mono: 'DM Mono', monospace;
+    --serif: 'Lora', Georgia, serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--serif);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Layout */
+  .app-shell { display: flex; flex-direction: column; min-height: 100vh; max-width: 680px; margin: 0 auto; padding: 0 1.25rem; }
+
+  /* Header */
+  header { padding: 2rem 0 1.5rem; border-bottom: 1px solid var(--border); margin-bottom: 0; }
+  .header-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  h1 { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+  h1 span { font-style: italic; font-weight: 400; color: var(--text-2); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
+  .tab { padding: 0.9rem 1.25rem; font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text-3); cursor: pointer; background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color 0.15s, border-color 0.15s; }
+  .tab:hover { color: var(--text-2); }
+  .tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+  /* Sections */
+  .section { display: none; padding-bottom: 3rem; }
+  .section.active { display: block; }
+
+  /* Stats row */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 2rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; }
+  .stat-num { font-family: var(--mono); font-size: 1.75rem; font-weight: 500; line-height: 1; }
+  .stat-lbl { font-size: 0.75rem; color: var(--text-3); margin-top: 4px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* Add form */
+  .add-form { display: flex; flex-direction: column; gap: 10px; margin-bottom: 2rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem; }
+  .form-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .add-form input { flex: 1; min-width: 120px; padding: 9px 12px; font-family: var(--serif); font-size: 0.95rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); outline: none; transition: border-color 0.15s; }
+  .add-form input:focus { border-color: var(--accent); }
+  .add-form input::placeholder { color: var(--text-3); font-style: italic; }
+  .btn { padding: 9px 16px; font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.03em; text-transform: uppercase; border-radius: 6px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); cursor: pointer; transition: background 0.15s, transform 0.1s; white-space: nowrap; }
+  .btn:hover { background: var(--bg); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent-text); border-color: var(--accent-text); }
+  .status-msg { font-family: var(--mono); font-size: 0.78rem; min-height: 18px; color: var(--accent); }
+
+  /* Word list */
+  .word-item { display: flex; align-items: center; gap: 12px; padding: 0.85rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; transition: border-color 0.15s; }
+  .word-item:hover { border-color: var(--border-strong); }
+  .w-en { font-weight: 600; font-size: 0.95rem; flex: 1; min-width: 80px; }
+  .w-de { color: var(--text-2); font-style: italic; font-size: 0.9rem; flex: 1.2; min-width: 80px; }
+  .pill { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+  .pill-new { background: var(--amber-light); color: var(--amber); }
+  .pill-learned { background: var(--accent-light); color: var(--accent-text); }
+  .del-btn { background: none; border: none; color: var(--text-3); cursor: pointer; font-size: 0.9rem; padding: 4px 6px; border-radius: 4px; transition: color 0.15s, background 0.15s; line-height: 1; }
+  .del-btn:hover { color: var(--danger); background: var(--danger-light); }
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-3); font-style: italic; }
+  .empty-state strong { display: block; font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-2); font-weight: 400; }
+
+  /* Flashcards */
+  .learn-wrap { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; padding-top: 0.5rem; }
+  .progress-track { width: 100%; height: 3px; background: var(--border); border-radius: 2px; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.4s ease; }
+  .progress-lbl { font-family: var(--mono); font-size: 0.72rem; color: var(--text-3); text-align: center; letter-spacing: 0.04em; margin-top: 4px; }
+
+  .flashcard {
+    width: 100%; max-width: 420px; min-height: 220px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 2.5rem 2rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; position: relative;
+    transition: border-color 0.2s, transform 0.15s;
+    text-align: center;
+  }
+  .flashcard:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .fc-en { font-size: 1.8rem; font-weight: 600; letter-spacing: -0.02em; }
+  .fc-de { font-size: 1.2rem; font-style: italic; color: var(--text-2); margin-top: 0.75rem; opacity: 0; transition: opacity 0.25s; }
+  .fc-de.visible { opacity: 1; }
+  .fc-hint { position: absolute; bottom: 14px; font-family: var(--mono); font-size: 0.7rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; }
+  .fc-context { font-size: 0.8rem; color: var(--text-3); font-style: italic; margin-top: 0.5rem; }
+
+  .fc-actions { display: flex; gap: 10px; width: 100%; max-width: 420px; }
+  .fc-btn { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; transition: background 0.15s, transform 0.1s; background: var(--surface); color: var(--text-2); }
+  .fc-btn:hover { background: var(--bg); }
+  .fc-btn:active { transform: scale(0.97); }
+  .fc-btn-wrong:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+  .fc-btn-right:hover { background: var(--accent-light); color: var(--accent-text); border-color: var(--accent); }
+
+  /* Setup / Bookmarklet */
+  .setup-steps { margin-bottom: 2rem; }
+  .setup-step { display: flex; gap: 16px; margin-bottom: 1.25rem; align-items: flex-start; }
+  .step-circle { min-width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 0.75rem; color: var(--text-2); }
+  .step-text { font-size: 0.9rem; color: var(--text-2); line-height: 1.6; padding-top: 4px; }
+  .step-text code { font-family: var(--mono); font-size: 0.82rem; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; color: var(--text); }
+
+  .bm-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .bm-box label { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); display: block; margin-bottom: 6px; }
+  .bm-box input { width: 100%; padding: 9px 12px; font-family: var(--mono); font-size: 0.82rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); outline: none; margin-bottom: 12px; }
+  .bm-box input:focus { border-color: var(--accent); }
+  .bm-link-wrap { margin-top: 4px; }
+  .bm-link { display: inline-block; padding: 10px 18px; background: var(--accent); color: #fff; border-radius: 8px; font-family: var(--mono); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; text-decoration: none; cursor: pointer; transition: background 0.15s; }
+  .bm-link:hover { background: var(--accent-text); }
+  .bm-note { font-size: 0.78rem; color: var(--text-3); font-style: italic; margin-top: 8px; }
+
+  .info-box { background: var(--amber-light); border: 1px solid rgba(122,92,30,0.2); border-radius: 8px; padding: 1rem 1.25rem; font-size: 0.85rem; color: var(--amber); line-height: 1.6; margin-bottom: 1.5rem; }
+  .info-box strong { font-weight: 600; display: block; margin-bottom: 4px; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+
+  @media (max-width: 480px) {
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .stat-num { font-size: 1.4rem; }
+    .fc-en { font-size: 1.5rem; }
+    .form-row { flex-direction: column; }
+    .btn { width: 100%; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header>
+    <div class="header-row">
+      <h1>Vokabel<span>trainer</span></h1>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="showTab('vocab', this)">Vokabeln</button>
+    <button class="tab" onclick="showTab('learn', this)">Lernen</button>
+    <button class="tab" onclick="showTab('setup', this)">Bookmarklet</button>
+  </nav>
+
+  <!-- VOCAB TAB -->
+  <section id="tab-vocab" class="section active">
+    <div class="stats">
+      <div class="stat-card"><div class="stat-num" id="s-total">0</div><div class="stat-lbl">Gesamt</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-new">0</div><div class="stat-lbl">Neu</div></div>
+      <div class="stat-card"><div class="stat-num" id="s-learned">0</div><div class="stat-lbl">Gelernt</div></div>
+    </div>
+
+    <div class="add-form">
+      <div class="form-row">
+        <input type="text" id="inp-en" placeholder="Englisches Wort …" autocomplete="off" />
+        <input type="text" id="inp-de" placeholder="Deutsche Übersetzung …" autocomplete="off" />
+      </div>
+      <div class="form-row">
+        <button class="btn" onclick="autoTranslate()">↻ Übersetzen</button>
+        <button class="btn btn-primary" onclick="addWord()">+ Hinzufügen</button>
+      </div>
+      <div class="status-msg" id="status-msg"></div>
+    </div>
+
+    <div id="vocab-list"></div>
+  </section>
+
+  <!-- LEARN TAB -->
+  <section id="tab-learn" class="section">
+    <div class="learn-wrap">
+      <div style="width:100%;max-width:420px;">
+        <div class="progress-track"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+        <div class="progress-lbl" id="progress-lbl">0 / 0 gelernt</div>
+      </div>
+      <div class="flashcard" id="flashcard" onclick="flipCard()">
+        <div class="fc-en" id="fc-en">—</div>
+        <div class="fc-de" id="fc-de"></div>
+        <div class="fc-hint" id="fc-hint">Antippen zum Umdrehen</div>
+      </div>
+      <div class="fc-actions">
+        <button class="fc-btn fc-btn-wrong" onclick="markCard(false)">✕ Nochmal</button>
+        <button class="fc-btn fc-btn-right" onclick="markCard(true)">✓ Gewusst</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETUP TAB -->
+  <section id="tab-setup" class="section">
+    <div class="info-box">
+      <strong>Wie funktioniert das Bookmarklet?</strong>
+      Du speicherst diesen Link als Lesezeichen in Safari. Wenn du auf einer Webseite ein Wort markierst und dann das Lesezeichen antippst, öffnet es diese App mit dem markierten Wort vorausgefüllt — inklusive automatischer Übersetzung.
+    </div>
+
+    <div class="bm-box">
+      <label>Schritt 1 — App-URL eintragen</label>
+      <input type="url" id="app-url-input" placeholder="https://deinname.github.io/vokabeltrainer.html" oninput="updateBookmarklet()" />
+      <label>Schritt 2 — Bookmarklet-Link als Lesezeichen speichern</label>
+      <div class="bm-link-wrap">
+        <a class="bm-link" id="bm-anchor" href="#">⊞ Vokabel speichern</a>
+      </div>
+      <p class="bm-note">Auf dem iPad: Link gedrückt halten → „Lesezeichen hinzufügen" → Name vergeben → Fertig</p>
+    </div>
+
+    <hr class="divider">
+
+    <div class="setup-steps">
+      <h2 style="font-size:1rem;font-weight:600;margin-bottom:1.25rem;">App auf GitHub Pages hosten (kostenlos)</h2>
+
+      <div class="setup-step">
+        <div class="step-circle">1</div>
+        <div class="step-text">GitHub-Account anlegen unter <code>github.com</code> (falls noch nicht vorhanden).</div>
+      </div>
+      <div class="setup-step">
+        <div class="step-circle">2</div>
+        <div class="step-text">Neues Repository erstellen: <code>+ New repository</code> → Name z.B. <code>vokabeltrainer</code> → <strong>Public</strong> auswählen → <em>Create repository</em></div>
+      </div>
+      <div class="setup-step">
+        <div class="step-circle">3</div>
+        <div class="step-text">Die heruntergeladene Datei <code>vokabeltrainer.html</code> umbenennen zu <code>index.html</code> und im Repository hochladen: <em>Add file → Upload files</em></div>
+      </div>
+      <div class="setup-step">
+        <div class="step-circle">4</div>
+        <div class="step-text">GitHub Pages aktivieren: <em>Settings → Pages → Branch: main → Save</em>. Nach ~1 Minute ist die App erreichbar unter <code>https://DEINNAME.github.io/vokabeltrainer/</code></div>
+      </div>
+      <div class="setup-step">
+        <div class="step-circle">5</div>
+        <div class="step-text">Diese URL oben in Schritt 1 eintragen, das Bookmarklet in Safari speichern — fertig!</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const STORE_KEY = 'vt_words_v2';
+let words = [];
+let queue = [];
+let current = null;
+let flipped = false;
+
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(words)); } catch(e){} }
+function load() { try { words = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch(e){ words = []; } }
+
+function showTab(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'learn') initLearn();
+}
+
+function renderList() {
+  const el = document.getElementById('vocab-list');
+  const total = words.length;
+  const learned = words.filter(w => w.learned).length;
+  const neu = total - learned;
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-new').textContent = neu;
+  document.getElementById('s-learned').textContent = learned;
+
+  if (!total) {
+    el.innerHTML = '<div class="empty-state"><strong>Noch keine Vokabeln</strong>Füge Wörter hinzu oder nutze das Bookmarklet beim Lesen.</div>';
+    return;
+  }
+  el.innerHTML = words.slice().reverse().map((w, ri) => {
+    const i = words.length - 1 - ri;
+    return `<div class="word-item">
+      <span class="w-en">${esc(w.en)}</span>
+      <span class="w-de">${esc(w.de || '—')}</span>
+      <span class="pill ${w.learned ? 'pill-learned' : 'pill-new'}">${w.learned ? 'Gelernt' : 'Neu'}</span>
+      <button class="del-btn" onclick="deleteWord(${i})" title="Löschen">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function deleteWord(i) { words.splice(i, 1); save(); renderList(); }
+
+function setStatus(msg, type) {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg;
+  el.style.color = type === 'error' ? '#8B2E2E' : type === 'ok' ? '#2D5A3D' : '#7A5C1E';
+  if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3500);
+}
+
+async function autoTranslate() {
+  const en = document.getElementById('inp-en').value.trim();
+  if (!en) { setStatus('Bitte zuerst das englische Wort eingeben.', 'error'); return; }
+  setStatus('Übersetze …', 'info');
+  try {
+    const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(en)}&langpair=en|de`);
+    const d = await r.json();
+    if (d.responseStatus === 200) {
+      document.getElementById('inp-de').value = d.responseData.translatedText;
+      setStatus('Übersetzung gefunden!', 'ok');
+    } else { setStatus('Keine Übersetzung gefunden.', 'error'); }
+  } catch(e) { setStatus('API nicht erreichbar. Bitte manuell eingeben.', 'error'); }
+}
+
+function addWord() {
+  const en = document.getElementById('inp-en').value.trim();
+  const de = document.getElementById('inp-de').value.trim();
+  if (!en) { setStatus('Bitte ein Wort eingeben.', 'error'); return; }
+  if (words.some(w => w.en.toLowerCase() === en.toLowerCase())) {
+    setStatus('Dieses Wort ist bereits gespeichert.', 'info'); return;
+  }
+  words.push({ en, de, learned: false, added: Date.now() });
+  save(); renderList();
+  document.getElementById('inp-en').value = '';
+  document.getElementById('inp-de').value = '';
+  setStatus('✓ Gespeichert: ' + en, 'ok');
+}
+
+function initLearn() {
+  const unlearned = words.filter(w => !w.learned);
+  queue = (unlearned.length ? unlearned : [...words]).sort(() => Math.random() - 0.5);
+  nextCard();
+}
+
+function nextCard() {
+  flipped = false;
+  document.getElementById('fc-de').classList.remove('visible');
+  document.getElementById('fc-hint').style.display = '';
+  const total = words.length;
+  const learned = words.filter(w => w.learned).length;
+  document.getElementById('progress').style.width = total ? Math.round(learned / total * 100) + '%' : '0%';
+  document.getElementById('progress-lbl').textContent = learned + ' / ' + total + ' gelernt';
+  if (!queue.length) {
+    document.getElementById('fc-en').textContent = total ? 'Alle Vokabeln gelernt! 🎉' : 'Keine Vokabeln vorhanden.';
+    document.getElementById('fc-de').textContent = '';
+    document.getElementById('fc-hint').style.display = 'none';
+    current = null; return;
+  }
+  current = queue[0];
+  document.getElementById('fc-en').textContent = current.en;
+  document.getElementById('fc-de').textContent = current.de || '(keine Übersetzung hinterlegt)';
+}
+
+function flipCard() {
+  if (!current) return;
+  flipped = !flipped;
+  const de = document.getElementById('fc-de');
+  const hint = document.getElementById('fc-hint');
+  if (flipped) { de.classList.add('visible'); hint.style.display = 'none'; }
+  else { de.classList.remove('visible'); hint.style.display = ''; }
+}
+
+function markCard(correct) {
+  if (!current) return;
+  if (correct) {
+    const idx = words.findIndex(w => w.en === current.en);
+    if (idx >= 0) { words[idx].learned = true; save(); renderList(); }
+  }
+  queue.shift();
+  nextCard();
+}
+
+function updateBookmarklet() {
+  const url = document.getElementById('app-url-input').value.trim() || window.location.href.split('?')[0];
+  const code = `javascript:(function(){` +
+    `var sel=window.getSelection().toString().trim();` +
+    `if(!sel){alert('Bitte zuerst ein Wort oder eine Phrase markieren!');return;}` +
+    `var appUrl='${url}';` +
+    `window.open(appUrl+'?add='+encodeURIComponent(sel),'_blank');` +
+    `})();`;
+  document.getElementById('bm-anchor').href = code;
+}
+
+function checkUrlParams() {
+  const p = new URLSearchParams(window.location.search);
+  const add = p.get('add');
+  if (add) {
+    const en = decodeURIComponent(add);
+    document.getElementById('inp-en').value = en;
+    // Switch to vocab tab
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-vocab').classList.add('active');
+    document.querySelector('.tab').classList.add('active');
+    setStatus('Wort aus Bookmarklet geladen — Übersetzung wird geholt …', 'info');
+    autoTranslate();
+    // Clean URL
+    window.history.replaceState({}, '', window.location.pathname);
+  }
+}
+
+load();
+renderList();
+updateBookmarklet();
+checkUrlParams();
+</script>
+</body>
+</html>

@@ -73,10 +73,12 @@
   .status-msg { font-family: var(--mono); font-size: 0.78rem; min-height: 18px; color: var(--accent); }
 
   /* Word list */
-  .word-item { display: flex; align-items: center; gap: 12px; padding: 0.85rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; transition: border-color 0.15s; }
+  .word-item { display: flex; flex-direction: column; gap: 4px; padding: 0.85rem 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; transition: border-color 0.15s; }
   .word-item:hover { border-color: var(--border-strong); }
+  .word-item-row { display: flex; align-items: center; gap: 12px; }
   .w-en { font-weight: 600; font-size: 0.95rem; flex: 1; min-width: 80px; }
   .w-de { color: var(--text-2); font-style: italic; font-size: 0.9rem; flex: 1.2; min-width: 80px; }
+  .w-explain { font-size: 0.78rem; color: var(--text-3); line-height: 1.5; padding: 0 2px; font-family: var(--mono); }
   .pill { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
   .pill-new { background: var(--amber-light); color: var(--amber); }
   .pill-learned { background: var(--accent-light); color: var(--accent-text); }
@@ -103,9 +105,16 @@
   .flashcard:hover { border-color: var(--border-strong); transform: translateY(-1px); }
   .fc-en { font-size: 1.8rem; font-weight: 600; letter-spacing: -0.02em; }
   .fc-de { font-size: 1.2rem; font-style: italic; color: var(--text-2); margin-top: 0.75rem; opacity: 0; transition: opacity 0.25s; }
-  .fc-de.visible { opacity: 1; }
+  .fc-explain { font-size: 0.75rem; color: var(--text-3); font-family: var(--mono); margin-top: 0.6rem; line-height: 1.5; opacity: 0; transition: opacity 0.25s; max-width: 320px; text-align: center; }
+  .fc-de.visible, .fc-explain.visible { opacity: 1; }
   .fc-hint { position: absolute; bottom: 14px; font-family: var(--mono); font-size: 0.7rem; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; }
-  .fc-context { font-size: 0.8rem; color: var(--text-3); font-style: italic; margin-top: 0.5rem; }
+
+  /* Settings */
+  .settings-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.5rem; margin-bottom: 1.25rem; }
+  .settings-box label { font-family: var(--mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); display: block; margin-bottom: 6px; }
+  .settings-box input { width: 100%; padding: 9px 12px; font-family: var(--mono); font-size: 0.82rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); outline: none; }
+  .settings-box input:focus { border-color: var(--accent); }
+  .settings-note { font-size: 0.78rem; color: var(--text-3); line-height: 1.6; margin-top: 8px; font-style: italic; }
 
   .fc-actions { display: flex; gap: 10px; width: 100%; max-width: 420px; }
   .fc-btn { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; transition: background 0.15s, transform 0.1s; background: var(--surface); color: var(--text-2); }
@@ -156,6 +165,7 @@
     <button class="tab active" onclick="showTab('vocab', this)">Vokabeln</button>
     <button class="tab" onclick="showTab('learn', this)">Lernen</button>
     <button class="tab" onclick="showTab('setup', this)">Bookmarklet</button>
+    <button class="tab" onclick="showTab('settings', this)">Einstellungen</button>
   </nav>
 
   <!-- VOCAB TAB -->
@@ -191,6 +201,7 @@
       <div class="flashcard" id="flashcard" onclick="flipCard()">
         <div class="fc-en" id="fc-en">—</div>
         <div class="fc-de" id="fc-de"></div>
+        <div class="fc-explain" id="fc-explain"></div>
         <div class="fc-hint" id="fc-hint">Antippen zum Umdrehen</div>
       </div>
       <div class="fc-actions">
@@ -243,18 +254,52 @@
         <div class="step-text">Diese URL oben in Schritt 1 eintragen, das Bookmarklet in Safari speichern — fertig!</div>
       </div>
     </div>
+  </section>  <!-- SETTINGS TAB -->
+  <section id="tab-settings" class="section">
+    <div class="settings-box">
+      <label>Anthropic API-Key</label>
+      <input type="password" id="api-key-input" placeholder="sk-ant-…" autocomplete="off" oninput="saveApiKey()" />
+      <p class="settings-note">Der Key wird nur in deinem Browser (localStorage) gespeichert und nie an andere Server übertragen. Du findest ihn unter <strong>console.anthropic.com → API Keys</strong>. Ohne Key wird MyMemory als Fallback genutzt.</p>
+    </div>
+    <div class="settings-box">
+      <label>Übersetzungsmodus</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+        <button class="btn" id="mode-claude" onclick="setMode('claude')">Claude (empfohlen)</button>
+        <button class="btn" id="mode-mymemory" onclick="setMode('mymemory')">MyMemory (kein Key)</button>
+      </div>
+      <p class="settings-note" id="mode-note" style="margin-top:10px;"></p>
+    </div>
   </section>
-</div>
 
+</div>
 <script>
 const STORE_KEY = 'vt_words_v2';
-let words = [];
-let queue = [];
-let current = null;
-let flipped = false;
+const KEY_STORE = 'vt_api_key';
+const MODE_STORE = 'vt_mode';
+let words = [], queue = [], current = null, flipped = false;
 
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(words)); } catch(e){} }
 function load() { try { words = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch(e){ words = []; } }
+function saveApiKey() { try { localStorage.setItem(KEY_STORE, document.getElementById('api-key-input').value.trim()); } catch(e){} }
+function getApiKey() { try { return localStorage.getItem(KEY_STORE) || ''; } catch(e){ return ''; } }
+function getMode() { try { return localStorage.getItem(MODE_STORE) || 'claude'; } catch(e){ return 'claude'; } }
+function setMode(m) {
+  try { localStorage.setItem(MODE_STORE, m); } catch(e){}
+  renderModeButtons();
+}
+function renderModeButtons() {
+  const m = getMode();
+  ['claude','mymemory'].forEach(id => {
+    const btn = document.getElementById('mode-' + id);
+    const active = m === id;
+    btn.style.background = active ? 'var(--accent)' : '';
+    btn.style.color = active ? '#fff' : '';
+    btn.style.borderColor = active ? 'var(--accent)' : '';
+  });
+  document.getElementById('mode-note').textContent = m === 'claude'
+    ? 'Claude versteht Kontext und Phrasen und liefert eine kurze Erklärung zur Übersetzung.'
+    : 'MyMemory ist kostenlos ohne Key, übersetzt aber wortwörtlich ohne Kontextverständnis.';
+}
 
 function showTab(name, btn) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -262,54 +307,93 @@ function showTab(name, btn) {
   document.getElementById('tab-' + name).classList.add('active');
   btn.classList.add('active');
   if (name === 'learn') initLearn();
+  if (name === 'settings') { document.getElementById('api-key-input').value = getApiKey(); renderModeButtons(); }
 }
 
 function renderList() {
   const el = document.getElementById('vocab-list');
-  const total = words.length;
-  const learned = words.filter(w => w.learned).length;
-  const neu = total - learned;
+  const total = words.length, learned = words.filter(w => w.learned).length;
   document.getElementById('s-total').textContent = total;
-  document.getElementById('s-new').textContent = neu;
+  document.getElementById('s-new').textContent = total - learned;
   document.getElementById('s-learned').textContent = learned;
-
-  if (!total) {
-    el.innerHTML = '<div class="empty-state"><strong>Noch keine Vokabeln</strong>Füge Wörter hinzu oder nutze das Bookmarklet beim Lesen.</div>';
-    return;
-  }
+  if (!total) { el.innerHTML = '<div class="empty-state"><strong>Noch keine Vokabeln</strong>Füge Wörter hinzu oder nutze das Bookmarklet beim Lesen.</div>'; return; }
   el.innerHTML = words.slice().reverse().map((w, ri) => {
     const i = words.length - 1 - ri;
     return `<div class="word-item">
-      <span class="w-en">${esc(w.en)}</span>
-      <span class="w-de">${esc(w.de || '—')}</span>
-      <span class="pill ${w.learned ? 'pill-learned' : 'pill-new'}">${w.learned ? 'Gelernt' : 'Neu'}</span>
-      <button class="del-btn" onclick="deleteWord(${i})" title="Löschen">✕</button>
+      <div class="word-item-row">
+        <span class="w-en">${esc(w.en)}</span>
+        <span class="w-de">${esc(w.de || '—')}</span>
+        <span class="pill ${w.learned ? 'pill-learned' : 'pill-new'}">${w.learned ? 'Gelernt' : 'Neu'}</span>
+        <button class="del-btn" onclick="deleteWord(${i})" title="Löschen">✕</button>
+      </div>
+      ${w.explain ? `<div class="w-explain">${esc(w.explain)}</div>` : ''}
     </div>`;
   }).join('');
 }
 
 function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-
 function deleteWord(i) { words.splice(i, 1); save(); renderList(); }
 
 function setStatus(msg, type) {
   const el = document.getElementById('status-msg');
   el.textContent = msg;
   el.style.color = type === 'error' ? '#8B2E2E' : type === 'ok' ? '#2D5A3D' : '#7A5C1E';
-  if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 3500);
+  if (msg) setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 4000);
 }
 
 async function autoTranslate() {
   const en = document.getElementById('inp-en').value.trim();
   if (!en) { setStatus('Bitte zuerst das englische Wort eingeben.', 'error'); return; }
   setStatus('Übersetze …', 'info');
+  window._pendingExplain = '';
+  const key = getApiKey(), mode = getMode();
+  if (mode === 'claude' && key) { await translateWithClaude(en); }
+  else {
+    if (mode === 'claude' && !key) setStatus('Kein API-Key hinterlegt — nutze MyMemory als Fallback.', 'info');
+    await translateWithMyMemory(en);
+  }
+}
+
+async function translateWithClaude(en) {
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': getApiKey(),
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 200,
+        messages: [{ role: 'user', content:
+          `Translate this English word or phrase to German. Use idiomatic, contextual meaning — not literal word-for-word.
+Reply ONLY with valid JSON, no markdown fences:
+{"de":"deutsche Übersetzung","explain":"Ein Satz auf Deutsch, der Bedeutung und Verwendung erklärt, besonders bei Redewendungen."}
+
+Word/phrase: "${en}"` }]
+      })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    const text = data.content.map(b => b.text || '').join('').replace(/```json|```/g,'').trim();
+    const parsed = JSON.parse(text);
+    document.getElementById('inp-de').value = parsed.de || '';
+    window._pendingExplain = parsed.explain || '';
+    setStatus('✓ Claude-Übersetzung geladen', 'ok');
+  } catch(e) {
+    setStatus('Claude-Fehler — Fallback auf MyMemory. (' + e.message.slice(0,50) + ')', 'error');
+    await translateWithMyMemory(en);
+  }
+}
+
+async function translateWithMyMemory(en) {
   try {
     const r = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(en)}&langpair=en|de`);
     const d = await r.json();
-    if (d.responseStatus === 200) {
-      document.getElementById('inp-de').value = d.responseData.translatedText;
-      setStatus('Übersetzung gefunden!', 'ok');
-    } else { setStatus('Keine Übersetzung gefunden.', 'error'); }
+    if (d.responseStatus === 200) { document.getElementById('inp-de').value = d.responseData.translatedText; setStatus('Übersetzung gefunden (MyMemory)', 'ok'); }
+    else { setStatus('Keine Übersetzung gefunden.', 'error'); }
   } catch(e) { setStatus('API nicht erreichbar. Bitte manuell eingeben.', 'error'); }
 }
 
@@ -317,10 +401,9 @@ function addWord() {
   const en = document.getElementById('inp-en').value.trim();
   const de = document.getElementById('inp-de').value.trim();
   if (!en) { setStatus('Bitte ein Wort eingeben.', 'error'); return; }
-  if (words.some(w => w.en.toLowerCase() === en.toLowerCase())) {
-    setStatus('Dieses Wort ist bereits gespeichert.', 'info'); return;
-  }
-  words.push({ en, de, learned: false, added: Date.now() });
+  if (words.some(w => w.en.toLowerCase() === en.toLowerCase())) { setStatus('Dieses Wort ist bereits gespeichert.', 'info'); return; }
+  words.push({ en, de, explain: window._pendingExplain || '', learned: false, added: Date.now() });
+  window._pendingExplain = '';
   save(); renderList();
   document.getElementById('inp-en').value = '';
   document.getElementById('inp-de').value = '';
@@ -336,49 +419,43 @@ function initLearn() {
 function nextCard() {
   flipped = false;
   document.getElementById('fc-de').classList.remove('visible');
+  document.getElementById('fc-explain').classList.remove('visible');
   document.getElementById('fc-hint').style.display = '';
-  const total = words.length;
-  const learned = words.filter(w => w.learned).length;
+  const total = words.length, learned = words.filter(w => w.learned).length;
   document.getElementById('progress').style.width = total ? Math.round(learned / total * 100) + '%' : '0%';
   document.getElementById('progress-lbl').textContent = learned + ' / ' + total + ' gelernt';
   if (!queue.length) {
     document.getElementById('fc-en').textContent = total ? 'Alle Vokabeln gelernt! 🎉' : 'Keine Vokabeln vorhanden.';
     document.getElementById('fc-de').textContent = '';
+    document.getElementById('fc-explain').textContent = '';
     document.getElementById('fc-hint').style.display = 'none';
     current = null; return;
   }
   current = queue[0];
   document.getElementById('fc-en').textContent = current.en;
-  document.getElementById('fc-de').textContent = current.de || '(keine Übersetzung hinterlegt)';
+  document.getElementById('fc-de').textContent = current.de || '(keine Übersetzung)';
+  document.getElementById('fc-explain').textContent = current.explain || '';
 }
 
 function flipCard() {
   if (!current) return;
   flipped = !flipped;
   const de = document.getElementById('fc-de');
+  const explain = document.getElementById('fc-explain');
   const hint = document.getElementById('fc-hint');
-  if (flipped) { de.classList.add('visible'); hint.style.display = 'none'; }
-  else { de.classList.remove('visible'); hint.style.display = ''; }
+  if (flipped) { de.classList.add('visible'); if (current.explain) explain.classList.add('visible'); hint.style.display = 'none'; }
+  else { de.classList.remove('visible'); explain.classList.remove('visible'); hint.style.display = ''; }
 }
 
 function markCard(correct) {
   if (!current) return;
-  if (correct) {
-    const idx = words.findIndex(w => w.en === current.en);
-    if (idx >= 0) { words[idx].learned = true; save(); renderList(); }
-  }
-  queue.shift();
-  nextCard();
+  if (correct) { const idx = words.findIndex(w => w.en === current.en); if (idx >= 0) { words[idx].learned = true; save(); renderList(); } }
+  queue.shift(); nextCard();
 }
 
 function updateBookmarklet() {
   const url = document.getElementById('app-url-input').value.trim() || window.location.href.split('?')[0];
-  const code = `javascript:(function(){` +
-    `var sel=window.getSelection().toString().trim();` +
-    `if(!sel){alert('Bitte zuerst ein Wort oder eine Phrase markieren!');return;}` +
-    `var appUrl='${url}';` +
-    `window.open(appUrl+'?add='+encodeURIComponent(sel),'_blank');` +
-    `})();`;
+  const code = `javascript:(function(){var sel=(window.getSelection()||document.getSelection()).toString().trim();if(!sel){alert('Bitte zuerst ein Wort oder eine Phrase markieren!');return;}window.location.href='${url}?add='+encodeURIComponent(sel);})();`;
   document.getElementById('bm-anchor').href = code;
 }
 
@@ -388,22 +465,22 @@ function checkUrlParams() {
   if (add) {
     const en = decodeURIComponent(add);
     document.getElementById('inp-en').value = en;
-    // Switch to vocab tab
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
     document.getElementById('tab-vocab').classList.add('active');
     document.querySelector('.tab').classList.add('active');
-    setStatus('Wort aus Bookmarklet geladen — Übersetzung wird geholt …', 'info');
+    const banner = document.createElement('div');
+    banner.style.cssText = 'background:#EAF2EC;border:1px solid #b2d4bc;border-radius:8px;padding:10px 14px;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:12px;';
+    banner.innerHTML = '<span style="font-size:0.85rem;color:#1D3D29;">Wort markiert — Übersetzung wird geladen …</span><button onclick="history.back()" style="background:#2D5A3D;color:#fff;border:none;border-radius:6px;padding:6px 14px;font-size:0.78rem;cursor:pointer;white-space:nowrap;">← Zurück</button>';
+    document.querySelector('.add-form').before(banner);
+    const origAdd = addWord;
+    addWord = function() { origAdd(); setTimeout(() => history.back(), 900); };
     autoTranslate();
-    // Clean URL
     window.history.replaceState({}, '', window.location.pathname);
   }
 }
 
-load();
-renderList();
-updateBookmarklet();
-checkUrlParams();
+load(); renderList(); updateBookmarklet(); checkUrlParams();
 </script>
 </body>
 </html>

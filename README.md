@@ -1,2 +1,2 @@
 # vtrainer
-A lightweight vocabulary collector and trainer
+A lightweight vocabulary collector and trainer created by Claude AI.

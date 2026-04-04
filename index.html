@@ -420,9 +420,24 @@ async function translateWithClaude(en, key) {
         model: 'claude-haiku-4-5-20251001',
         max_tokens: 150,
         messages: [{ role: 'user', content:
-          `Translate this English word or phrase to German. Use idiomatic meaning, not literal.
-Reply ONLY with valid JSON: {"de":"Übersetzung","explain":"Kurze Erklärung auf Deutsch falls idiomatisch, sonst leer"}
-Word/phrase: "${en}"` }]
+          `You are an expert English-to-German translator specializing in idiomatic and contextual meaning.
+Translate the given word or phrase to German. Rules:
+- Never translate word-for-word if an idiomatic equivalent exists
+- For multi-word phrases, always consider the figurative/established meaning first
+- Prefer natural German that a native speaker would actually use
+- If multiple translations are possible, pick the most common/natural one
+
+Examples of good idiomatic translation:
+- "boldface names" → "prominente Namen" (not "fettgedruckte Namen")
+- "under the weather" → "nicht auf der Höhe" (not "unter dem Wetter")
+- "break a leg" → "viel Erfolg" (not "brich ein Bein")
+- "gross" (adjective, informal) → "eklig" or "widerlich"
+- "binge-watch" → "am Stück schauen"
+
+Reply ONLY with valid JSON, no markdown:
+{"de":"beste deutsche Übersetzung","explain":"Falls idiomatisch: ein kurzer Satz auf Deutsch der die Bedeutung erklärt. Sonst leer lassen."}
+
+Word/phrase to translate: "${en}"` }]
       })
     });
     const data = await resp.json();

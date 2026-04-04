@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>Vokabeltrainer</title>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -226,6 +229,11 @@
         <a class="bm-link" id="bm-anchor" href="#">⊞ Vokabel speichern</a>
       </div>
       <p class="bm-note">Auf dem iPad: Link gedrückt halten → „Lesezeichen hinzufügen" → Name vergeben → Fertig</p>
+    </div>
+    <div class="bm-box">
+      <label>Bookmarklet-Code zum manuellen Kopieren (iPad)</label>
+      <textarea id="bm-code-display" readonly style="width:100%;height:80px;font-family:var(--mono);font-size:0.7rem;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:8px;color:var(--text-2);resize:none;line-height:1.5;" onclick="this.select()"></textarea>
+      <p class="bm-note">Diesen Code komplett kopieren und als Adresse in ein gespeichertes Lesezeichen einfügen (wie beim letzten Mal).</p>
     </div>
 
     <hr class="divider">
@@ -455,8 +463,10 @@ function markCard(correct) {
 
 function updateBookmarklet() {
   const url = document.getElementById('app-url-input').value.trim() || window.location.href.split('?')[0];
-  const code = `javascript:(function(){var sel=(window.getSelection()||document.getSelection()).toString().trim();if(!sel){alert('Bitte zuerst ein Wort oder eine Phrase markieren!');return;}window.location.href='${url}?add='+encodeURIComponent(sel);})();`;
+  const v = 2;
+  const code = `javascript:(function(){var sel=(window.getSelection()||document.getSelection()).toString().trim();if(!sel){alert('Bitte zuerst ein Wort oder eine Phrase markieren!');return;}window.location.href='${url}?v=${v}&add='+encodeURIComponent(sel);})();`;
   document.getElementById('bm-anchor').href = code;
+  document.getElementById('bm-code-display').textContent = code;
 }
 
 function checkUrlParams() {
